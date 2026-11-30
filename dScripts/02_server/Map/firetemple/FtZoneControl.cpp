@@ -83,7 +83,7 @@ void FtZoneControl::OnPlayerLoaded(Entity* self, Entity* player) {
 }
 
 void FtZoneControl::OnPlayerExit(Entity* self, Entity* player) {	
-		
+
 //	Update team size, exclude garmadon chest
 	PlayerCount--;
 	BossPlayerCount--;

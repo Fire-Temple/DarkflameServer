@@ -29,7 +29,7 @@ MovingPlatformComponent::MovingPlatformComponent(Entity* parent, const int32_t c
 	subComponent->mTravelGUID = GeneralUtils::UTF16ToWTF8(m_Parent->GetVar<std::u16string>(u"platformSoundTravel"));
 	
 	// start pathing on load
-	m_NoAutoStart = !m_Parent->GetVar<bool>(u"startPathingOnLoad");
+	m_NoAutoStart = m_Parent->HasVar(u"startPathingOnLoad") && !m_Parent->GetVar<bool>(u"startPathingOnLoad");
 	
 	// velocity
 	subComponent->mVelocity = NiPoint3Constant::ZERO;

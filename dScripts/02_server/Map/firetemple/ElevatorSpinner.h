@@ -6,7 +6,7 @@ class ElevatorSpinner : public CppScripts::Script
 public:
 	void OnStartup(Entity* self) override;
 
-	void SpawnLegs(Entity* self);
+	void SpawnLeg(Entity* self);
 
 	void OnSkillEventFired(Entity* self, Entity* caster, const std::string& message) override;
 

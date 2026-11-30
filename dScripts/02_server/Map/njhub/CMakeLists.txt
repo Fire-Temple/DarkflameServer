@@ -25,7 +25,11 @@ set(DSCRIPTS_SOURCES_02_SERVER_MAP_NJHUB
 	"OldManNPC.cpp"
 	"NjScrollChestServer.cpp"
 	"NjWuNPC.cpp"
-	"RainOfArrows.cpp")
+	"RainOfArrows.cpp"
+
+	"NjElementDragonPetServer.cpp"
+	"NjElementPetServer.cpp"
+	)
 
 add_subdirectory(boss_instance)
 

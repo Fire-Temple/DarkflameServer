@@ -18,15 +18,15 @@ void ElevatorSpinner::OnStartup(Entity* self) {
 	self->SetNetworkVar(u"bIsInUse", false);
 	self->SetVar(u"bActive", true);
 
-	SpawnLegs(self);
+	SpawnLeg(self);
 
 	self->SetProximityRadius(3.5, "spin_distance");
 }
 
-void ElevatorSpinner::SpawnLegs(Entity* self) {
+void ElevatorSpinner::SpawnLeg(Entity* self) {
 	auto pos = self->GetPosition();
 	auto rot = self->GetRotation();
-	
+
 	EntityInfo info{};
 	info.lot = 32000;
 	info.spawnerID = self->GetObjectID();
@@ -48,49 +48,26 @@ void ElevatorSpinner::SpawnLegs(Entity* self) {
 void ElevatorSpinner::OnSkillEventFired(Entity* self, Entity* caster, const std::string& message) {
 	if (message != "NinjagoSpinEvent" || self->GetNetworkVar<bool>(u"bIsInUse")) {
 		return;
-	} else {		
+	} else {
 		auto* proximityMonitorComponent = self->GetComponent<ProximityMonitorComponent>();
 
 		if (proximityMonitorComponent == nullptr || !proximityMonitorComponent->IsInProximity("spin_distance", caster->GetObjectID())) {
 			return;
 		}
-		self->SetNetworkVar(u"bIsInUse", true);		
+		self->SetNetworkVar(u"bIsInUse", true);
 
-//		Play cinematic
+		// Play cinematic
 		auto checkcine = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"cinematic"));
-		auto checkoffcine = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"off_cinematic"));			
+		auto checkoffcine = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"off_cinematic"));	
 		if (!checkcine.empty()) {
 			auto cine = self->GetVar<std::u16string>(u"cinematic");
-			GameMessages::SendPlayCinematic(caster->GetObjectID(), cine, caster->GetSystemAddress());		
+			GameMessages::SendPlayCinematic(caster->GetObjectID(), cine, caster->GetSystemAddress());
 		} else if (!checkoffcine.empty()) {
 			auto offcine = self->GetVar<std::u16string>(u"off_cinematic");
 			GameMessages::SendPlayCinematic(caster->GetObjectID(), offcine, caster->GetSystemAddress());		
-		}		
-			
-//		End
-
-//	Start correct flourish audio sequence for caster
-		const auto AttachedPath = self->GetVar<std::u16string>(u"attached_path");
-		if (AttachedPath == u"ZSpinner01") {			
-			self->SetNetworkVar(u"lowmed", 1);	
-		} else if (AttachedPath == u"ZSpinner12" || AttachedPath == u"ZSpinner13" ) {			
-			self->SetNetworkVar(u"lowshort", 1);	
-		} else if (AttachedPath == u"ZSpinner14") {			
-			self->SetNetworkVar(u"lowshort2", 1);	
-		} else if (AttachedPath == u"ZSpinner52" || AttachedPath == u"ZSpinner51") {			
-			self->SetNetworkVar(u"midshort", 1);		
-		} else if (AttachedPath == u"ZSpinner59") {			
-			self->SetNetworkVar(u"midmed", 1);		
-		} else if (AttachedPath == u"ZSpinner57" || AttachedPath == u"ZSpinner64") {			
-			self->SetNetworkVar(u"midmed2", 1);		
-		} else if (AttachedPath == u"ZSpinner58" || AttachedPath == u"ZSpinner65" || AttachedPath == u"ZSpinner50") {			
-			self->SetNetworkVar(u"midshort2", 1);	
 		}
 
-		if (caster1 != caster) {
-			caster1 = caster;
-		}
-//	End
+		if (caster1 != caster) caster1 = caster;
 
 		TriggerDrill(self);
 	}
@@ -99,23 +76,22 @@ void ElevatorSpinner::OnSkillEventFired(Entity* self, Entity* caster, const std:
 void ElevatorSpinner::TriggerDrill(Entity* self) {
 	auto* movingPlatformComponent = self->GetComponent<MovingPlatformComponent>();
 
-//	Move spinner	
+	// Move spinner	
 	movingPlatformComponent->GotoWaypoint(1);
 
-//	Play anim	
+	// Play anim	
 	RenderComponent::PlayAnimation(self, u"up");
 	
-//	Ascend sfx
+	// Ascend sfx
 	GameMessages::SendPlayNDAudioEmitter(self, self->GetSystemAddress(), "{7f770ade-b84c-46ad-b3ae-bdbace5985d4}");	
 	
-//	Check if timed spinner
+	// Check if timed spinner
 	auto ResetTime = self->GetVar<int32_t>(u"reset_time");
 	if (ResetTime >= 1) {	
-		self->AddTimer("Return", ResetTime + 2);	
-//		give a little extra time
+		self->AddTimer("Return", ResetTime + 2); // Give a little extra time
 	}
 	
-//	Notify group that spinner deactivated
+	// Notify group that spinner deactivated
 	auto deactivatedGroup = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"group_deactivated_event"));
 	auto deactivatedName = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"name_deactivated_event"));
 	auto deactivatedEntities = Game::entityManager->GetEntitiesInGroup(deactivatedGroup);	
@@ -123,14 +99,14 @@ void ElevatorSpinner::TriggerDrill(Entity* self) {
 	for (auto* entity : deactivatedEntities) {
 		if (deactivatedGroup == "FlameJets01" || deactivatedGroup == "FlameJets02") {
 			entity->NotifyObject(self, deactivatedName);
-		
-//		Reduce unnecessary notifies		
+
+		// Reduce unnecessary notifies		
 		} else if (entity->GetLOT() != 32001 && entity->GetLOT() != 32007 && entity->GetLOT() != 16894) {
 			entity->NotifyObject(self, "SpinnerDeactivated");	
 		}	
 	}
 	
-//	Check for attached door indicator
+	// Check for attached door indicator
 	if (deactivatedName == "spinnerdown1" || deactivatedName == "spinnerdown2" || deactivatedName == "spinnerdown3" ||
 	deactivatedName == "spinnerdown4" || deactivatedName == "spinnerdown5" || deactivatedName == "spinnerdown6" || 
 	deactivatedName == "spinnerdown7" || deactivatedName == "spinnerdown8") {	
@@ -141,106 +117,102 @@ void ElevatorSpinner::TriggerDrill(Entity* self) {
 
 void ElevatorSpinner::OnTimerDone(Entity* self, std::string timerName) {
 	auto* movingPlatformComponent = self->GetComponent<MovingPlatformComponent>();
-	
+
 	if (timerName == "Return") {
-		movingPlatformComponent->GotoWaypoint(0);	
+		movingPlatformComponent->GotoWaypoint(0);
 		RenderComponent::PlayAnimation(self, u"down");
 		self->AddTimer("DownAnim", 0.1f);
 
-//		Descend sfx
-		GameMessages::SendPlayNDAudioEmitter(self, self->GetSystemAddress(), "{97b60c03-51f2-45b6-80cc-ccbbef0d94cf}");	
-		
+		// Descend sfx
+		GameMessages::SendPlayNDAudioEmitter(self, self->GetSystemAddress(), "{97b60c03-51f2-45b6-80cc-ccbbef0d94cf}");
+
 		self->AddTimer("Unlock", 2.5f);
-		
-	} else if (timerName == "Unlock") {	
-		SpawnLegs(self);
+
+	} else if (timerName == "Unlock") {
+		SpawnLeg(self);
 		self->SetNetworkVar(u"bIsInUse", false);
-		self->SetVar(u"bActive", true);		
-		
-	} else if (timerName == "TorchOn") {	
-//		Activate torches accordingly	
-//		Wont let me do it the easy way lol
+		self->SetVar(u"bActive", true);
+
+	} else if (timerName == "TorchOn") {
+		// Activate torches accordingly
+		// Wont let me do it the easy way lol
 		const auto DeactivatedEvent = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"name_deactivated_event"));
 		const auto SpinnersGroup = GeneralUtils::UTF16ToWTF8(self->GetVar<std::u16string>(u"groupID"));
-		auto groupObjs = Game::entityManager->GetEntitiesByLOT(16894);		
-		if (DeactivatedEvent == "spinnerdown1") {		
+		auto groupObjs = Game::entityManager->GetEntitiesByLOT(16894);	
+		if (DeactivatedEvent == "spinnerdown1") {
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown1") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown1") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown2") {		
+		} else if (DeactivatedEvent == "spinnerdown2") {	
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown2") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown2") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown3") {		
+		} else if (DeactivatedEvent == "spinnerdown3") {	
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown3") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown3") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown4") {		
+		} else if (DeactivatedEvent == "spinnerdown4") {	
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown4") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown4") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown5") {		
+		} else if (DeactivatedEvent == "spinnerdown5") {	
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown5") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown5") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown6") {		
+		} else if (DeactivatedEvent == "spinnerdown6") {	
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown6") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown6") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown7") {		
+		} else if (DeactivatedEvent == "spinnerdown7") {
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown7") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown7") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
-		} else if (DeactivatedEvent == "spinnerdown8") {		
+		} else if (DeactivatedEvent == "spinnerdown8") {
 			for (auto* obj : groupObjs) {
 				if (obj) {
 					const auto ActivatedEvent = GeneralUtils::UTF16ToWTF8(obj->GetVar<std::u16string>(u"name_activated_event"));
-					if (ActivatedEvent == "spinnerdown8") {		
-						obj->SetNetworkVar<bool>(u"FlameOn", true);	
+					if (ActivatedEvent == "spinnerdown8") {
+						obj->SetNetworkVar<bool>(u"FlameOn", true);
 					}
 				}
 			}
 		}
 	}
-
-
-//	TODO use travel sound
-//	travel GUID {b91d2f01-1998-4ca3-bb5c-c25cf36c7a24}	
 }
 
 

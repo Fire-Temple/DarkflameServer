@@ -1,6 +1,7 @@
 add_subdirectory(AG)
 add_subdirectory(AG_Spider_Queen)
 add_subdirectory(AM)
+add_subdirectory(firetemple)
 add_subdirectory(FV)
 add_subdirectory(General)
 add_subdirectory(GF)
@@ -17,6 +18,7 @@ target_sources(dScriptsServerMap INTERFACE
 	$<TARGET_OBJECTS:dScriptsServerMapAG>
 	$<TARGET_OBJECTS:dScriptsServerMapAGSpiderQueen>
 	$<TARGET_OBJECTS:dScriptsServerMapAM>
+	$<TARGET_OBJECTS:dScriptsServerMapFireTemple>
 	$<TARGET_OBJECTS:dScriptsServerMapFV>
 	$<TARGET_OBJECTS:dScriptsServerMapGeneral>
 	$<TARGET_OBJECTS:dScriptsServerMapGF>
@@ -32,6 +34,7 @@ target_include_directories(dScriptsServerMap INTERFACE
 	$<TARGET_PROPERTY:dScriptsServerMapAG,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:dScriptsServerMapAGSpiderQueen,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:dScriptsServerMapAM,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:dScriptsServerMapFireTemple,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:dScriptsServerMapFV,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:dScriptsServerMapGeneral,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:dScriptsServerMapGF,INTERFACE_INCLUDE_DIRECTORIES>

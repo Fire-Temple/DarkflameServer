@@ -9,6 +9,7 @@
 #include "MissionComponent.h"
 #include "eMissionTaskType.h"
 #include "PlayerManager.h"
+#include "SkillComponent.h"
 #include "MovingPlatformComponent.h"
 
 #include <random>
@@ -622,16 +623,16 @@ int32_t param1, int32_t param2) {
 		for (int i = 1; i <= 6; ++i) {
 			auto EndpostEntity = Game::entityManager->GetEntitiesInGroup("BossEndpost_" + std::to_string(i) + "_fire");
 			for (auto* endpost : EndpostEntity) {
-				endpost->SetNetworkVar<bool>(u"NetworkNotActive", true);    
-				endpost->SetVar<bool>(u"NotActive", true);    
+				endpost->SetNetworkVar<bool>(u"NetworkNotActive", true);
+				endpost->SetVar<bool>(u"NotActive", true);
 			}
-		}			
-		
+		}
+
 		PlayerHitPortal(self, "fire");
-	}	
+	}
 	else if (name == "SmashPortal") {
-		self->AddTimer("SmashPortal", 0.5f);	
-	}	
+		self->AddTimer("SmashPortal", 0.5f);
+	}
 	else if (name == "RequestPlayer") {
 		SpawnMortar(self, "Mortar");
 		sender->NotifyObject(self, "PlayerSent");
@@ -645,8 +646,7 @@ void FtBossManager::OnPlayerExit(Entity* self, Entity* player) {
 }
 
 void FtBossManager::OnTimerDone(Entity* self, std::string timerName) {
-	
-	
+
 	if (timerName == "Celebration26Completed") {
 		for (auto* player : PlayerManager::GetAllPlayers()) {
 			if (player != nullptr) {
@@ -655,34 +655,28 @@ void FtBossManager::OnTimerDone(Entity* self, std::string timerName) {
 				player->GetSystemAddress());	
 			}	
 		}
-		
 
-		
 		self->AddTimer("KillStartingPortal", 9.5f);
 		self->AddTimer("UnstunTornado", 10.2f);
-		
-		
+
 //		Send start music		
 		self->SetNetworkVar(u"MusicStart", 1);		
-		
+
 	} else if (timerName == "Celebration27Completed") {		
-	
+
 //		Switch music	
 		self->SetNetworkVar(u"BossMusicStart", 1);
-	
+
 		for (auto* player : PlayerManager::GetAllPlayers()) {
 			if (player != nullptr) {
-			
+
 				GameMessages::SendPlayCinematic(player->GetObjectID(), u"BossLGCam", 
 				player->GetSystemAddress());			
 			}	
 		}	
-					
-			
-		self->AddTimer("UnstunGarmadon", 2.1f);				
-		self->AddTimer("SpawnEnemies", 6.9f);		
-			
-		
+
+		self->AddTimer("UnstunGarmadon", 3.7f);
+
 	} else if (timerName == "TelePlayers") {	
 
 		TeleportPlayers(self);
@@ -893,37 +887,43 @@ void FtBossManager::OnTimerDone(Entity* self, std::string timerName) {
 		
 		for (auto* spawner : garmadonSpawner) {
 			spawner->Spawn();
-		}	
-		
+		}
+
 		auto garmadonEntity = Game::entityManager->GetEntitiesByLOT(16810);			
 		for (auto* garmadon : garmadonEntity) {
 			garmadon->AddDieCallback([self, this]() {
 				self->AddTimer("GarmadonDefeated", 1);	
-				
-	
+
+
 			});
-			
+
 			auto* CombatAI = garmadon->GetComponent<BaseCombatAIComponent>();
 			if (CombatAI != nullptr) {
 				CombatAI->SetDisabled(true);
-			}				
-		}	
-
+			}	
+		}
 
 	} else if (timerName == "UnstunGarmadon") {
-		auto garmadonEntity = Game::entityManager->GetEntitiesByLOT(16810);			
-		for (auto* garmadon : garmadonEntity) {	
-//			garmadon's health bar		
+		auto garmadonEntity = Game::entityManager->GetEntitiesByLOT(16810);
+		for (auto* garmadon : garmadonEntity) {
+//			garmadon's health bar
 			garmadon->SetNetworkVar(u"TurnOnHealthBar", 1);
-			
+
 			auto* CombatAI = garmadon->GetComponent<BaseCombatAIComponent>();
 			if (CombatAI != nullptr) {
 				CombatAI->SetDisabled(false);
-			}	
-		}	
-		
-		self->AddTimer("BossSpinnersUp", 1.9f);	
-		self->AddTimer("BossSpinnersDown", 7.8f);			
+			}
+
+			auto* skillComponent = garmadon->GetComponent<SkillComponent>();
+			if (skillComponent != nullptr) {
+				LOG_DEBUG("Starting summon behavior for Garmadon");
+				skillComponent->CalculateBehavior(1734, 42089, LWOOBJID_EMPTY, true);
+			}
+		}
+
+		self->AddTimer("BossSpinnersUp", 0.9f);
+		self->AddTimer("SpawnEnemies", 3.8f);
+		self->AddTimer("BossSpinnersDown", 6.8f);			
 
 	} else if (timerName == "GarmadonDefeated") {	
 

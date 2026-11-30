@@ -3,6 +3,7 @@
 #include "GameMessages.h"
 #include "eStateChangeType.h"
 #include "EntityInfo.h"
+#include "Character.h"
 #include "ProximityMonitorComponent.h"
 
 void InstanceDragon::OnStartup(Entity* self) {
@@ -15,6 +16,9 @@ void InstanceDragon::OnUse(Entity* self, Entity* user) {
 	GameMessages::SendPlayFXEffect(self->GetObjectID(), 10079, u"interact", "interact");
 
 	self->CancelTimer("killFXEffect");
+
+	// Pre set the target scene for entering and exiting ft
+	user->GetCharacter()->SetTargetScene("Entrance");
 }
 
 void InstanceDragon::OnProximityUpdate(Entity* self, Entity* entering, std::string name, std::string status) {
