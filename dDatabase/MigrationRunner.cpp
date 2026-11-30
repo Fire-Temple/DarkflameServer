@@ -20,7 +20,7 @@ Migration LoadMigration(std::string folder, std::string path) {
 		std::string total = "";
 
 		while (std::getline(file, line)) {
-			total += line;
+			total += line + " ";
 		}
 
 		file.close();
@@ -117,10 +117,10 @@ void MigrationRunner::RunSQLiteMigrations() {
 	cdstmt.execQuery().finalize();
 	cdstmt.finalize();
 
-	if (CDClientDatabase::ExecuteQuery("select * from migration_history where name = \"7_migration_for_migrations.sql\";").eof()) {
-		LOG("Running migration: 7_migration_for_migrations.sql");
+	if (CDClientDatabase::ExecuteQuery("select * from migration_history where name = \"8_migration_for_migrations.sql\";").eof()) {
+		LOG("Running migration: 8_migration_for_migrations.sql");
 		CDClientDatabase::ExecuteQuery("UPDATE `migration_history` SET `name` = SUBSTR(`name`, 10) WHERE `name` LIKE \"cdserver%\";");
-		CDClientDatabase::ExecuteQuery("INSERT INTO migration_history (name) VALUES (\"7_migration_for_migrations.sql\");");
+		CDClientDatabase::ExecuteQuery("INSERT INTO migration_history (name) VALUES (\"8_migration_for_migrations.sql\");");
 	}
 
 	for (const auto& entry : GeneralUtils::GetSqlFileNamesFromFolder((BinaryPathFinder::GetBinaryDir() / "migrations/cdserver/").string())) {
