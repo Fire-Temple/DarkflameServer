@@ -474,14 +474,76 @@ void Mission::YieldRewards() {
 		}
 	}
 
+	bool isCelebrating = false;
+	if (info.reward_maxinventory > 0) {
+		auto* inventory = inventoryComponent->GetInventory(ITEMS);
+
+		inventory->SetSize(inventory->GetSize() + info.reward_maxinventory);
+
+		// Play the celebration for backpack space
+		if (!isCelebrating) {
+			isCelebrating = true;
+			destroyableComponent->SetIsImmune(true);
+			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 8);
+		}
+	}
+	
+	if (info.reward_maxhealth > 0) {
+		destroyableComponent->SetMaxHealth(destroyableComponent->GetMaxHealth() + static_cast<float>(info.reward_maxhealth), true);
+
+		// Play the celebration for life points
+		if (!isCelebrating) {
+			isCelebrating = true;
+			destroyableComponent->SetIsImmune(true);
+			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 2);
+		}
+	}
+
+	if (info.reward_maximagination > 0) {
+		destroyableComponent->SetMaxImagination(destroyableComponent->GetMaxImagination() + static_cast<float>(info.reward_maximagination), true);
+
+		// Here we exclude the Bob mission reward, for obvious reasons
+		if (!isCelebrating && GetMissionId() != 173) {
+			// Play the celebration for imagination points
+			isCelebrating = true;
+			destroyableComponent->SetIsImmune(true);
+			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 5);
+		}
+	}
+
+	// Clear temporary immunity after celebration is over
+	if (isCelebrating) {
+		entity->AddCallbackTimer(7.0f, [entity]() {
+			if (entity != nullptr) {
+				auto* destroyableComponent = entity->GetComponent<DestroyableComponent>();
+				if (destroyableComponent != nullptr) {
+					destroyableComponent->SetIsImmune(false);
+				}
+			}
+		});
+	}
+
 	int32_t coinsToSend = 0;
 	if (info.LegoScore > 0) {
 		eLootSourceType lootSource = info.isMission ? eLootSourceType::MISSION : eLootSourceType::ACHIEVEMENT;
+
+		// If the character is at the level cap, reward them with coins instead of UScore.
 		if (levelComponent->GetLevel() >= Game::zoneManager->GetWorldConfig().levelCap) {
-			// Since the character is at the level cap we reward them with coins instead of UScore.
-			coinsToSend += info.LegoScore * Game::zoneManager->GetWorldConfig().levelCapCurrencyConversion;
+			coinsToSend += info.LegoScore * Game::zoneManager->GetWorldConfig().levelCapCurrencyConversion;		
 		} else {
 			characterComponent->SetUScore(characterComponent->GetUScore() + info.LegoScore);
+		}
+		
+		// If the character is in a celebration, delay LEGOScore packet to avoid level up interruption
+		if (isCelebrating){
+			const auto legoScore = info.LegoScore;
+			entity->AddCallbackTimer(5.0f, [entity, legoScore, lootSource]() {
+				if (entity != nullptr && entity->IsPlayer()) {
+					GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), legoScore, lootSource);
+				}
+			});
+
+		} else {
 			GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), info.LegoScore, lootSource);
 		}
 	}
@@ -550,26 +612,12 @@ void Mission::YieldRewards() {
 		character->SetCoins(character->GetCoins() + info.reward_currency + coinsToSend, lootSource);
 	}
 
-	if (info.reward_maxinventory > 0) {
-		auto* inventory = inventoryComponent->GetInventory(ITEMS);
-
-		inventory->SetSize(inventory->GetSize() + info.reward_maxinventory);
-	}
-
 	if (info.reward_bankinventory > 0) {
 		auto* inventory = inventoryComponent->GetInventory(eInventoryType::VAULT_ITEMS);
 		auto modelInventory = inventoryComponent->GetInventory(eInventoryType::VAULT_MODELS);
 
 		inventory->SetSize(inventory->GetSize() + info.reward_bankinventory);
 		modelInventory->SetSize(modelInventory->GetSize() + info.reward_bankinventory);
-	}
-
-	if (info.reward_maxhealth > 0) {
-		destroyableComponent->SetMaxHealth(destroyableComponent->GetMaxHealth() + static_cast<float>(info.reward_maxhealth), true);
-	}
-
-	if (info.reward_maximagination > 0) {
-		destroyableComponent->SetMaxImagination(destroyableComponent->GetMaxImagination() + static_cast<float>(info.reward_maximagination), true);
 	}
 
 	Game::entityManager->SerializeEntity(entity);
