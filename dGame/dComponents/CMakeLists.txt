@@ -22,6 +22,7 @@ set(DGAME_DCOMPONENTS_SOURCES
 	"MovementAIComponent.cpp"
 	"MoverSubComponent.cpp"
 	"MovingPlatformComponent.cpp"
+	"NPCComponent.cpp"
 	"PetComponent.cpp"
 	"PhantomPhysicsComponent.cpp"
 	"PhysicsComponent.cpp"

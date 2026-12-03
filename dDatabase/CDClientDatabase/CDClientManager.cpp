@@ -8,6 +8,7 @@
 #include "CDCurrencyTableTable.h"
 #include "CDDestructibleComponentTable.h"
 #include "CDEmoteTable.h"
+#include "CDGenericTextTable.h"
 #include "CDInventoryComponentTable.h"
 #include "CDItemComponentTable.h"
 #include "CDItemSetsTable.h"
@@ -18,6 +19,7 @@
 #include "CDMissionNPCComponentTable.h"
 #include "CDMissionTasksTable.h"
 #include "CDMissionsTable.h"
+#include "CDNPCComponentTable.h"
 #include "CDObjectSkillsTable.h"
 #include "CDObjectsTable.h"
 #include "CDPhysicsComponentTable.h"
@@ -73,6 +75,7 @@ DEFINE_TABLE_STORAGE(CDCurrencyTableTable);
 DEFINE_TABLE_STORAGE(CDDestructibleComponentTable);
 DEFINE_TABLE_STORAGE(CDEmoteTableTable);
 DEFINE_TABLE_STORAGE(CDFeatureGatingTable);
+DEFINE_TABLE_STORAGE(CDGenericTextTable);
 DEFINE_TABLE_STORAGE(CDInventoryComponentTable);
 DEFINE_TABLE_STORAGE(CDItemComponentTable);
 DEFINE_TABLE_STORAGE(CDItemSetSkillsTable);
@@ -85,6 +88,7 @@ DEFINE_TABLE_STORAGE(CDMissionNPCComponentTable);
 DEFINE_TABLE_STORAGE(CDMissionTasksTable);
 DEFINE_TABLE_STORAGE(CDMissionsTable);
 DEFINE_TABLE_STORAGE(CDMovementAIComponentTable);
+DEFINE_TABLE_STORAGE(CDNPCComponentTable);
 DEFINE_TABLE_STORAGE(CDObjectSkillsTable);
 DEFINE_TABLE_STORAGE(CDObjectsTable);
 DEFINE_TABLE_STORAGE(CDPhysicsComponentTable);
@@ -119,6 +123,7 @@ void CDClientManager::LoadValuesFromDatabase() {
 	CDDestructibleComponentTable::Instance().LoadValuesFromDatabase();
 	CDEmoteTableTable::Instance().LoadValuesFromDatabase();
 	CDFeatureGatingTable::Instance().LoadValuesFromDatabase();
+	CDGenericTextTable::Instance().LoadValuesFromDatabase();
 	CDInventoryComponentTable::Instance().LoadValuesFromDatabase();
 	CDCLIENT_DONT_CACHE_TABLE(CDItemComponentTable::Instance().LoadValuesFromDatabase());
 	CDItemSetSkillsTable::Instance().LoadValuesFromDatabase();
@@ -131,6 +136,7 @@ void CDClientManager::LoadValuesFromDatabase() {
 	CDMissionTasksTable::Instance().LoadValuesFromDatabase();
 	CDMissionsTable::Instance().LoadValuesFromDatabase();
 	CDMovementAIComponentTable::Instance().LoadValuesFromDatabase();
+	CDNPCComponentTable::Instance().LoadValuesFromDatabase();
 	CDObjectSkillsTable::Instance().LoadValuesFromDatabase();
 	CDCLIENT_DONT_CACHE_TABLE(CDObjectsTable::Instance().LoadValuesFromDatabase());
 	CDPhysicsComponentTable::Instance().LoadValuesFromDatabase();

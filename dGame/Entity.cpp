@@ -83,6 +83,7 @@
 #include "ItemComponent.h"
 #include "GhostComponent.h"
 #include "AchievementVendorComponent.h"
+#include "NPCComponent.h"
 #include "VanityUtilities.h"
 #include "ObjectIDManager.h"
 #include "ePlayerFlag.h"
@@ -90,7 +91,9 @@
 // Table includes
 #include "CDComponentsRegistryTable.h"
 #include "CDCurrencyTableTable.h"
+#include "CDGenericTextTable.h"
 #include "CDMovementAIComponentTable.h"
+#include "CDNPCComponentTable.h"
 #include "CDProximityMonitorComponentTable.h"
 #include "CDRebuildComponentTable.h"
 #include "CDObjectSkillsTable.h"
@@ -846,6 +849,36 @@ void Entity::Initialize() {
 			AddComponent<ProximityMonitorComponent>(proximityMonitorID, std::stoi(proximityStr[0]), std::stoi(proximityStr[1]));
 		}
 	}
+	
+	// Again, this component depends on the client version. But for us, it's NPC Component
+	const auto chestComponentID = compRegistryTable->GetByIDAndType(m_TemplateID, eReplicaComponentType::CHEST);
+	if (chestComponentID > 0) {
+		// Pull textID from NPCComponent table
+		auto* const NPCCompTable = CDClientManager::GetTable<CDNPCComponentTable>();
+		const auto textID = NPCCompTable->GetByID(chestComponentID).chatTextId;
+
+		// Add component
+		auto* const npcComponent = AddComponent<NPCComponent>(chestComponentID, textID);
+
+		// Pull the data from genericText table using the textID
+		auto* const genericTextTable = CDClientManager::GetTable<CDGenericTextTable>();
+		const auto genericTextData = genericTextTable->GetByTextID(textID);
+		
+		// construct genericTexts
+		std::vector<genericText> genericTexts;
+		genericTexts.reserve(genericTextData.size());
+		for (const CDGenericText& entry : genericTextData) {
+			genericTexts.push_back({
+				entry.id,
+				entry.text,
+				entry.preconditions,
+				entry.locStatus,
+				entry.gate_version
+			});
+		}
+
+		npcComponent->SetGenericTexts(genericTexts);
+	}
 
 	// Hacky way to trigger these when the object has had a chance to get constructed
 	AddCallbackTimer(0, [this, path]() {
@@ -1430,9 +1463,14 @@ void Entity::OnCollisionProximity(LWOOBJID otherEntity, const std::string& proxN
 	VanityUtilities::OnProximityUpdate(this, other, proxName, status);
 
 	auto* const rocketComp = GetComponent<RocketLaunchpadControlComponent>();
-	if (!rocketComp) return;
+	if (rocketComp) {
+		rocketComp->OnProximityUpdate(other, proxName, status);
+	}
 
-	rocketComp->OnProximityUpdate(other, proxName, status);
+	auto* const npcComp = GetComponent<NPCComponent>();
+	if (npcComp) {
+		npcComp->OnProximityUpdate(other, proxName, status);
+	}
 }
 
 void Entity::OnCollisionPhantom(const LWOOBJID otherEntity) {

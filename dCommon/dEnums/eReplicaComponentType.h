@@ -26,7 +26,7 @@ enum class eReplicaComponentType : uint32_t {
 	SHOOTING_GALLERY,
 	RIGID_BODY_PHANTOM_PHYSICS,
 	DROP_EFFECT,
-	CHEST,
+	CHEST, // NPC Component in 1.11+ (depends on client version)
 	COLLECTIBLE,
 	BLUEPRINT,
 	MOVING_PLATFORM,
