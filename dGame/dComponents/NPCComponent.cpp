@@ -8,8 +8,11 @@
 NPCComponent::NPCComponent(Entity* parent, const int32_t componentID, int textID) : Component(parent, componentID) {
 	LOG("Registered npc component on object with LOT: %i", m_Parent->GetLOT());
 	
-	auto radius = m_Parent->GetVar<float>(u"interaction_distance");
-	if (radius <= 0.0f) radius = 16.0f;
+	auto radius = 16.0f;
+	if (m_Parent->HasVar(u"interaction_distance")) {
+		auto interactDistance = m_Parent->GetVar<float>(u"interaction_distance");
+		if (interactDistance > 0.0f) radius = interactDistance;
+	}
 	
 	m_Parent->SetProximityRadius(radius, "interaction_distance");
 
