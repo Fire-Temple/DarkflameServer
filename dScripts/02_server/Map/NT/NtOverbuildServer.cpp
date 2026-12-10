@@ -1,6 +1,7 @@
 #include "NtOverbuildServer.h"
 #include "EntityManager.h"
 #include "ePlayerFlag.h"
+#include "eMissionState.h"
 
 void NtOverbuildServer::SetVariables(Entity* self) {
 	self->SetVar<float_t>(m_SpyProximityVariable, 30.0f);
@@ -28,4 +29,11 @@ void NtOverbuildServer::SetVariables(Entity* self) {
 
 	// If there's an alternating conversation, indices should be provided using the conversationID variables
 	self->SetVar<std::vector<LWOOBJID>>(m_SpyCinematicObjectsVariable, { self->GetObjectID(), otherConvoObjectID });
+}
+
+void NtOverbuildServer::OnMissionDialogueOK(Entity* self, Entity* target, int missionID, eMissionState missionState) {
+	if (missionID == 2096 && missionState == eMissionState::READY_TO_COMPLETE) {
+		// play the celebration
+		GameMessages::SendStartCelebrationEffect(target, target->GetSystemAddress(), 24);
+	}
 }

@@ -390,14 +390,14 @@ void Mission::CheckCompletion() {
 void Mission::Catchup() {
 	auto* entity = GetAssociate();
 
-	auto* inventory = static_cast<InventoryComponent*>(entity->GetComponent(eReplicaComponentType::INVENTORY));
+	auto* inventoryComponent = static_cast<InventoryComponent*>(entity->GetComponent(eReplicaComponentType::INVENTORY));
 
 	for (auto* task : m_Tasks) {
 		const auto type = task->GetType();
 
 		if (type == eMissionTaskType::GATHER) {
 			for (auto target : task->GetAllTargets()) {
-				const auto count = inventory->GetLotCountNonTransfer(target);
+				const auto count = inventoryComponent->GetLotCountNonTransfer(target);
 
 				for (auto i = 0U; i < count; ++i) {
 					task->Progress(target);
@@ -406,16 +406,11 @@ void Mission::Catchup() {
 		} else if (type == eMissionTaskType::PLAYER_FLAG) {
 			for (int32_t target : task->GetAllTargets()) {
 				const auto flag = GetCharacter()->GetPlayerFlag(target);
-
-				if (!flag) {
-					continue;
-				}
+				if (!flag) continue;
 
 				task->Progress(target);
 
-				if (task->IsComplete()) {
-					break;
-				}
+				if (task->IsComplete()) break;
 			}
 		} else if (type == eMissionTaskType::RACING) {
 			// check if its a racing meta task ("4") and then set its progress to the current completed missions in all tasks
@@ -429,13 +424,38 @@ void Mission::Catchup() {
 					if (target == 0) continue;
 
 					auto* racingMission = m_MissionComponent->GetMission(target);
-					if (racingMission != nullptr && racingMission->IsComplete()) {
-						progress++;
-					}
+					if (racingMission != nullptr && racingMission->IsComplete()) progress++;
 				}
 				task->SetProgress(progress);
 			}
+		} else if (type == eMissionTaskType::META) {
+			const auto& clientInfo = task->GetClientInfo();
+			std::vector<uint32_t> targets;
+
+			// Add target and targetGroup into vector
+			if (clientInfo.target > 0) targets.push_back(static_cast<uint32_t>(clientInfo.target));
+			std::stringstream ss(clientInfo.targetGroup);
+			std::string target;
+			while (std::getline(ss, target, ',')) {
+				if (target.empty()) continue;
+				uint32_t value = 0;
+				const auto [ptr, ec] = std::from_chars(target.data(), target.data() + target.size(), value);
+				if (ec != std::errc{} || ptr != target.data() + target.size()) {
+					LOG_DEBUG("ERROR Could not finish parsing targetGroup for mission task with uid %i: %s", clientInfo.uid, clientInfo.targetGroup.c_str());
+					break;
+				}
+				targets.push_back(value);
+			}
+			
+			// Set task progress for the number of completed missions
+			uint32_t progress = 0;
+			for (const auto target : targets) {
+				if (m_MissionComponent->GetMissionState(target) != eMissionState::COMPLETE) break;
+				progress++;
+			}
+			task->SetProgress(progress);
 		}
+		
 	}
 }
 
