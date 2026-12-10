@@ -6,17 +6,28 @@
 #include "Loot.h"
 #include "dServer.h"
 
+void MinigameTreasureChestServer::OnStartup(Entity* self) {
+
+	// BONS treasure chest thinks it's on FV, causing it to start a lobby
+	if (Game::zoneManager->GetZoneID().GetMapID() == 1204) {
+		auto* sac = self->GetComponent<ScriptedActivityComponent>();
+		if (sac != nullptr) {
+			sac->SetInstanceMapID(1204);
+		}
+	}
+}
+
 void MinigameTreasureChestServer::OnUse(Entity* self, Entity* user) {
 	auto* sac = self->GetComponent<ScriptedActivityComponent>();
-	if (sac == nullptr)
-		return;
+	if (sac == nullptr) return;
 
-	if (self->GetVar<bool>(u"used"))
-		return;
+	if (self->GetVar<bool>(u"used")) return;
 	self->SetVar<bool>(u"used", true);
+	
+	// Tell the client
+	self->SetNetworkVar<bool>(u"bUsed", true);
 
-	if (!IsPlayerInActivity(self, user->GetObjectID()))
-		UpdatePlayer(self, user->GetObjectID());
+	if (!IsPlayerInActivity(self, user->GetObjectID())) UpdatePlayer(self, user->GetObjectID());
 
 	auto* team = TeamManager::Instance()->GetTeam(user->GetObjectID());
 	uint32_t activityRating = CalculateActivityRating(self, user->GetObjectID());
@@ -30,21 +41,17 @@ void MinigameTreasureChestServer::OnUse(Entity* self, Entity* user) {
 		zoneControl->OnFireEventServerSide(self, "Survival_Update", 0);
 	}
 
-	self->Smash(self->GetObjectID());
+	// Cleanup dead object
+	self->AddTimer("killChestServer", 2.0f);
+}
+
+void MinigameTreasureChestServer::OnTimerDone(Entity* self, std::string timerName) {
+	if (timerName == "killChestServer") {
+		self->Smash(self->GetObjectID());
+	}
 }
 
 uint32_t MinigameTreasureChestServer::CalculateActivityRating(Entity* self, LWOOBJID playerID) {
 	auto* team = TeamManager::Instance()->GetTeam(playerID);
 	return team != nullptr ? team->members.size() * 100 : ActivityManager::CalculateActivityRating(self, playerID) * 100;
-}
-
-void MinigameTreasureChestServer::OnStartup(Entity* self) {
-
-	// BONS treasure chest thinks it's on FV, causing it to start a lobby
-	if (Game::zoneManager->GetZoneID().GetMapID() == 1204) {
-		auto* sac = self->GetComponent<ScriptedActivityComponent>();
-		if (sac != nullptr) {
-			sac->SetInstanceMapID(1204);
-		}
-	}
 }

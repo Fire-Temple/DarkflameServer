@@ -9,11 +9,11 @@ void TreasureChestDragonServer::OnStartup(Entity* self) {
 }
 
 void TreasureChestDragonServer::OnUse(Entity* self, Entity* user) {
-	if (self->GetVar<bool>(u"bUsed")) {
-		return;
-	}
-
-	self->SetVar<bool>(u"bUsed", true);
+	if (self->GetVar<bool>(u"used")) return;
+	self->SetVar<bool>(u"used", true);
+	
+	// Tell the client
+	self->SetNetworkVar<bool>(u"bUsed", true);
 
 	auto* scriptedActivityComponent = self->GetComponent<ScriptedActivityComponent>();
 
@@ -25,5 +25,12 @@ void TreasureChestDragonServer::OnUse(Entity* self, Entity* user) {
 	
 	Loot::DropActivityLoot(user, self->GetObjectID(), scriptedActivityComponent->GetActivityID(), team ? team->members.size() : 1);
 
-	self->Smash(self->GetObjectID());
+	// Cleanup dead object
+	self->AddTimer("killChestServer", 2.0f);
+}
+
+void TreasureChestDragonServer::OnTimerDone(Entity* self, std::string timerName) {
+	if (timerName == "killChestServer") {
+		self->Smash(self->GetObjectID());
+	}
 }
