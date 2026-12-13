@@ -15,6 +15,8 @@ public:
 		int32_t param3
 	) override;
 	
+	void OnPlayerExit(Entity* self, Entity* player) override;
+	
 	void MovePillarUp(Entity* self);
 	
 	void OnTimerDone(Entity* self, std::string timerName) override;

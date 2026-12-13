@@ -363,7 +363,7 @@ void MovingPlatformComponent::StartPathing(bool forceMove, bool flip) {
 		subComponent->mDesiredWaypointIndex = -1;
 		if (subComponent->mShouldStopAtDesiredWaypoint) {			
 			m_PathingStopped = true;
-			subComponent->mState = eMovementPlatformState::Stationary;
+			subComponent->mState = eMovementPlatformState::Stopped;
 			return;				
 		}
     }
@@ -372,7 +372,7 @@ void MovingPlatformComponent::StartPathing(bool forceMove, bool flip) {
 
     m_Parent->CancelCallbackTimers(startPathing_callbackId);
 
-    subComponent->mState = eMovementPlatformState::Stationary;
+    subComponent->mState = eMovementPlatformState::Stopped;
 
 	// definitions
 	NiPoint3 currentPosition;
@@ -458,7 +458,7 @@ void MovingPlatformComponent::StartPathing(bool forceMove, bool flip) {
 		subComponent->mIdleTimeElapsed = 0.0f;
 		subComponent->mMoveTimeElapsed = 0.0f;
 		subComponent->mPercentBetweenPoints = 0.0f;
-		subComponent->mState = eMovementPlatformState::Stationary;
+		subComponent->mState = eMovementPlatformState::Stopped;
 
 		// send stopping sounds
 		StartSounds(false);
@@ -648,7 +648,7 @@ void MovingPlatformComponent::SimpleMove(bool serialize) {
 		// send stopping sounds
 		StartSounds(false);	
 
-		subComponent->mState = eMovementPlatformState::Stationary;
+		subComponent->mState = eMovementPlatformState::Stopped;
 
 		if (subComponent->mCurrentWaypointIndex == 0)
 			SimpleMovePrepareForward(false);

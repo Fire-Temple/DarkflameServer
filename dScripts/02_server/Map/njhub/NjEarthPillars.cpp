@@ -53,6 +53,22 @@ void NjEarthPillars::OnFireEventServerSide(Entity* self, Entity* sender, std::st
 	}
 }
 
+void NjEarthPillars::OnPlayerExit(Entity* self, Entity* player) {
+    if (player == nullptr) return;
+
+    auto players = self->GetVar<std::vector<Entity*>>(u"players");
+	auto match = std::find(players.begin(), players.end(), player);
+
+	// did we find a match?
+    if (match == players.end()) return;
+
+	// remove them
+    players.erase(match);
+    self->SetVar(u"players", players);
+
+    if (players.empty()) MovePillarUp(self);
+}
+
 void NjEarthPillars::MovePillarUp(Entity* self) {
 	auto* movingPlatformComponent = self->GetComponent<MovingPlatformComponent>();
 	if (movingPlatformComponent == nullptr) return;		
