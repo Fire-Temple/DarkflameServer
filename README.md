@@ -111,8 +111,8 @@ with the exception of the points below:
 * **When requested to run** `git clone --recursive ...`                       
   **Run this instead:** `git clone --recursive https://github.com/fire-temple/DarkflameServer`
   
-* **When using a client, only use** `LEGO Universe - Unreleased Version (Unpacked)`                               
-  **OR Get an unpacked client that includes** `LEGO Universe - Unreleased Version (Patch)`
+* **When using a client, be sure to get** `LEGO Universe - Unreleased Version (Patch)`                              
+  **in order to update your client files**
 
 <br>
 
