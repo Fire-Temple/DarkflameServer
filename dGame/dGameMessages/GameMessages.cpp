@@ -1660,75 +1660,61 @@ void GameMessages::HandleActivityStateChangeRequest(RakNet::BitStream& inStream,
 }
 
 void GameMessages::SendStartCelebrationEffect(Entity* entity, const SystemAddress& sysAddr, int celebrationID) {
-	auto* const celebrationParametersTable = CDClientManager::GetTable<CDCelebrationParametersTable>();
-	const auto params = celebrationParametersTable->GetByID(celebrationID);
-
+	auto* celebrationParametersTable = CDClientManager::GetTable<CDCelebrationParametersTable>();
+	auto params = celebrationParametersTable->GetByID(celebrationID);
+	
 	CBITSTREAM;
 	CMSGHEADER;
 
 	bitStream.Write(entity->GetObjectID());
 	bitStream.Write(MessageType::Game::START_CELEBRATION_EFFECT);
 
-	// animation
-	bitStream.Write<uint32_t>(params.animation.size());
+	bitStream.Write<uint32_t>(params.animation.size()); 	// animation
 	for (auto character : params.animation) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// Skip backgroundObject
-	bitStream.Write0();
-	//Skip custom path
-	bitStream.Write0();
-	// leadin
-	if (params.celeLeadIn > 0.0f) {
+	bitStream.Write0(); 									// Skip backgroundObject
+	bitStream.Write0(); 									//Skip custom path
+	if (params.celeLeadIn > 0.0f) { 						// leadin
 		bitStream.Write1();
 		bitStream.Write<float>(params.celeLeadIn);
 	} else bitStream.Write0();
-	// leadout
-	if (params.celeLeadOut > 0.0f) {
+	if (params.celeLeadOut > 0.0f) { 						// leadout
 		bitStream.Write1();
 		bitStream.Write<float>(params.celeLeadOut);
 	} else bitStream.Write0();
-	bitStream.Write1();
-	// id
-	bitStream.Write(celebrationID);
-	// duration
-	bitStream.Write<float>(params.duration);
-	// icon
-	bitStream.Write<uint32_t>(params.iconID);
-	// maintext
-	bitStream.Write<uint32_t>(params.mainText.size());
+	bitStream.Write1(); 									// has data
+	bitStream.Write(celebrationID); 						// id
+	bitStream.Write<float>(params.duration); 				// duration
+	bitStream.Write<uint32_t>(params.iconID); 				// icon
+	bitStream.Write<uint32_t>(params.mainText.size()); 		// maintext
 	for (auto character : params.mainText) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// mixer
-	bitStream.Write<uint32_t>(params.mixerProgram.size());
+	bitStream.Write<uint32_t>(params.mixerProgram.size()); 	// mixer
 	for (auto character : params.mixerProgram) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// cue
-	bitStream.Write<uint32_t>(params.musicCue.size());
+	bitStream.Write<uint32_t>(params.musicCue.size()); 		// cue
 	for (auto character : params.musicCue) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// pathnodename
-	bitStream.Write<uint32_t>(params.pathNodeName.size());
+	bitStream.Write<uint32_t>(params.pathNodeName.size());	// pathnodename
 	for (auto character : params.pathNodeName) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// guid
-	bitStream.Write<uint32_t>(params.soundGUID.size());
+	bitStream.Write<uint32_t>(params.soundGUID.size()); 	// guid
 	for (auto character : params.soundGUID) {
 		bitStream.Write<uint16_t>(character);
 	}
-	// subtext
-	bitStream.Write<uint32_t>(params.subText.size());
+	bitStream.Write<uint32_t>(params.subText.size()); 		// subtext
 	for (auto character : params.subText) {
 		bitStream.Write<uint16_t>(character);
 	}
 
 	SEND_PACKET;
 
-	LOG_DEBUG("Sent Celebration %i with duration %f seconds", celebrationID, params.duration);	
+	LOG_DEBUG("Sent Celebration %i with duration %f seconds", celebrationID, params.duration);
 }
 
 
@@ -2088,9 +2074,13 @@ void GameMessages::SendPlaceModelResponse(LWOOBJID objectId, const SystemAddress
 		bitStream.Write(response);
 	}
 
+	// The client's PlaceModelResponse::Deserialize (0x00dc0170) reads the rotation as a w, x, y, z quaternion
 	bitStream.Write(rotation != QuatUtils::IDENTITY);
 	if (rotation != QuatUtils::IDENTITY) {
-		bitStream.Write(response);
+		bitStream.Write(rotation.w);
+		bitStream.Write(rotation.x);
+		bitStream.Write(rotation.y);
+		bitStream.Write(rotation.z);
 	}
 
 	if (sysAddr == UNASSIGNED_SYSTEM_ADDRESS) SEND_PACKET_BROADCAST;
@@ -2205,6 +2195,10 @@ void GameMessages::HandleUpdatePropertyOrModelForFilterCheck(RakNet::BitStream& 
 		inStream.Read(character);
 		name.push_back(character);
 	}
+
+	// A model's name and description (the property editor's model info window,
+	// LWOPropertyEditorComponent::OnUpdateModelDescription 0x00cc42e0) aren't stored yet; they must not rename the property
+	if (!isProperty) return;
 
 	PropertyManagementComponent::Instance()->UpdatePropertyDetails(GeneralUtils::UTF16ToWTF8(name), GeneralUtils::UTF16ToWTF8(description));
 }
