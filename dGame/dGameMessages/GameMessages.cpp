@@ -1669,62 +1669,21 @@ void GameMessages::SendStartCelebrationEffect(Entity* entity, const SystemAddres
 	bitStream.Write(entity->GetObjectID());
 	bitStream.Write(MessageType::Game::START_CELEBRATION_EFFECT);
 
-	// animation
-	bitStream.Write<uint32_t>(params.animation.size());
-	for (auto character : params.animation) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// Skip backgroundObject
-	bitStream.Write0();
-	//Skip custom path
-	bitStream.Write0();
-	// leadin
-	if (params.celeLeadIn > 0.0f) {
-		bitStream.Write1();
-		bitStream.Write<float>(params.celeLeadIn);
-	} else bitStream.Write0();
-	// leadout
-	if (params.celeLeadOut > 0.0f) {
-		bitStream.Write1();
-		bitStream.Write<float>(params.celeLeadOut);
-	} else bitStream.Write0();
+	bitStream.Write<uint32_t>(0); //animation
+	bitStream.Write0(); //No custom bg obj
+	bitStream.Write0(); //custom path
+	bitStream.Write0(); //leadin
+	bitStream.Write0(); //leadout
 	bitStream.Write1();
-	// id
 	bitStream.Write(celebrationID);
-	// duration
-	bitStream.Write<float>(params.duration);
-	// icon
-	bitStream.Write<uint32_t>(params.iconID);
-	// maintext
-	bitStream.Write<uint32_t>(params.mainText.size());
-	for (auto character : params.mainText) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// mixer
-	bitStream.Write<uint32_t>(params.mixerProgram.size());
-	for (auto character : params.mixerProgram) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// cue
-	bitStream.Write<uint32_t>(params.musicCue.size());
-	for (auto character : params.musicCue) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// pathnodename
-	bitStream.Write<uint32_t>(params.pathNodeName.size());
-	for (auto character : params.pathNodeName) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// guid
-	bitStream.Write<uint32_t>(params.soundGUID.size());
-	for (auto character : params.soundGUID) {
-		bitStream.Write<uint16_t>(character);
-	}
-	// subtext
-	bitStream.Write<uint32_t>(params.subText.size());
-	for (auto character : params.subText) {
-		bitStream.Write<uint16_t>(character);
-	}
+	bitStream.Write<float>(params.duration); //duration
+	bitStream.Write<uint32_t>(0); //icon
+	bitStream.Write<uint32_t>(0); //text
+	bitStream.Write<uint32_t>(0); //mixer
+	bitStream.Write<uint32_t>(0); //cue
+	bitStream.Write<uint32_t>(0); //pathnodename
+	bitStream.Write<uint32_t>(0); //soundguid
+	bitStream.Write<uint32_t>(0); //subtext
 
 	SEND_PACKET;
 
