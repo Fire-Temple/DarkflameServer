@@ -26,6 +26,7 @@
 #include "eReplicaComponentType.h"
 #include "Character.h"
 
+#include "CDCelebrationParametersTable.h"
 #include "CDMissionEmailTable.h"
 #include "ChatPackets.h"
 #include "PlayerManager.h"
@@ -494,53 +495,26 @@ void Mission::YieldRewards() {
 		}
 	}
 
-	bool isCelebrating = false;
 	if (info.reward_maxinventory > 0) {
 		auto* inventory = inventoryComponent->GetInventory(ITEMS);
-
 		inventory->SetSize(inventory->GetSize() + info.reward_maxinventory);
 
 		// Play the celebration for backpack space
-		if (!isCelebrating) {
-			isCelebrating = true;
-			destroyableComponent->SetIsImmune(true);
-			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 8);
-		}
+		RewardCelebration(entity, 8);
 	}
 	
 	if (info.reward_maxhealth > 0) {
 		destroyableComponent->SetMaxHealth(destroyableComponent->GetMaxHealth() + static_cast<float>(info.reward_maxhealth), true);
 
 		// Play the celebration for life points
-		if (!isCelebrating) {
-			isCelebrating = true;
-			destroyableComponent->SetIsImmune(true);
-			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 2);
-		}
+		RewardCelebration(entity, 2);
 	}
 
 	if (info.reward_maximagination > 0) {
 		destroyableComponent->SetMaxImagination(destroyableComponent->GetMaxImagination() + static_cast<float>(info.reward_maximagination), true);
 
-		// Here we exclude the Bob mission reward, for obvious reasons
-		if (!isCelebrating && GetMissionId() != 173) {
-			// Play the celebration for imagination points
-			isCelebrating = true;
-			destroyableComponent->SetIsImmune(true);
-			GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), 5);
-		}
-	}
-
-	// Clear temporary immunity after celebration is over
-	if (isCelebrating) {
-		entity->AddCallbackTimer(7.0f, [entity]() {
-			if (entity != nullptr) {
-				auto* destroyableComponent = entity->GetComponent<DestroyableComponent>();
-				if (destroyableComponent != nullptr) {
-					destroyableComponent->SetIsImmune(false);
-				}
-			}
-		});
+		// Play the celebration for imagination points
+		RewardCelebration(entity, 5);
 	}
 
 	int32_t coinsToSend = 0;
@@ -555,17 +529,13 @@ void Mission::YieldRewards() {
 		}
 		
 		// If the character is in a celebration, delay LEGOScore packet to avoid level up interruption
-		if (isCelebrating){
+		if (entity->GetVar<bool>(u"isInCelebration")) {
 			const auto legoScore = info.LegoScore;
 			entity->AddCallbackTimer(5.0f, [entity, legoScore, lootSource]() {
-				if (entity != nullptr && entity->IsPlayer()) {
-					GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), legoScore, lootSource);
-				}
+				if (entity != nullptr && entity->IsPlayer()) GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), legoScore, lootSource);
 			});
 
-		} else {
-			GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), info.LegoScore, lootSource);
-		}
+		} else GameMessages::SendModifyLEGOScore(entity, entity->GetSystemAddress(), info.LegoScore, lootSource);
 	}
 
 	// Even with no repeatable column, reputation is repeatable
@@ -657,6 +627,28 @@ void Mission::YieldRewards() {
 	if (info.reward_emote4 > 0) {
 		character->UnlockEmote(info.reward_emote4);
 	}
+}
+
+void Mission::RewardCelebration(Entity* entity, uint32_t id) {
+	if (std::find(excludedMissions.begin(), excludedMissions.end(), GetMissionId()) != excludedMissions.end()) return;
+	else if (entity->GetVar<bool>(u"isInCelebration")) return;
+
+	auto* destroyableComponent = entity->GetComponent<DestroyableComponent>();
+	auto* const celebrationParametersTable = CDClientManager::GetTable<CDCelebrationParametersTable>();
+	const auto params = celebrationParametersTable->GetByID(id);
+
+	entity->SetVar<bool>(u"isInCelebration", true);
+	destroyableComponent->SetIsImmune(true);
+	GameMessages::SendStartCelebrationEffect(entity, entity->GetSystemAddress(), id);
+
+	// Clear temporary immunity after the celebration is over
+	entity->AddCallbackTimer(params.duration, [entity]() {
+		if (entity != nullptr) {
+			auto* destroyableComponent = entity->GetComponent<DestroyableComponent>();
+			if (destroyableComponent != nullptr) destroyableComponent->SetIsImmune(false);
+			entity->SetVar<bool>(u"isInCelebration", false);
+		}
+	});
 }
 
 void Mission::Progress(eMissionTaskType type, int32_t value, LWOOBJID associate, const std::string& targets, int32_t count) {

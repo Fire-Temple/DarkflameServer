@@ -254,6 +254,18 @@ private:
 	void Catchup();
 
 	/**
+	 * Helper that sends the appropriate celebration missions rewarding Backpack Space, Health Points or Imagination
+	 * @param Entity that receives the celebration
+	 * @param Celebration ID
+	 */
+	void RewardCelebration(Entity* entity, uint32_t id);
+
+	/**
+	 * Missions that conflict with celebrations
+	 */
+	std::vector<uint32_t> excludedMissions = { 173, 489, 960, 1344 };
+
+	/**
 	 * The database information that corresponds to this mission
 	 */
 	CDMissions info;
