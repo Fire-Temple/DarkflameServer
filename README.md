@@ -109,7 +109,7 @@ Along with **LEGO Universe - Unreleased Version (Patch)** to update the client f
 with the exception of the points below:
 
 * **When requested to run** `git clone --recursive ...`                       
-  **Run this instead:** `git clone --recursive https://github.com/fire-temple/DarkflameServer`
+  **Run this instead:** `git clone --recurse-submodules https://github.com/fire-temple/DarkflameServer`
   
 * **When using a client, be sure to get** `LEGO Universe - Unreleased Version (Patch)`                              
   **in order to update your client files**
