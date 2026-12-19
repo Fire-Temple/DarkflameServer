@@ -677,10 +677,7 @@ void BaseCombatAIComponent::OnAggro() {
 	if (m_Target == LWOOBJID_EMPTY) return;
 
 	auto* target = GetTargetEntity();
-
-	if (target == nullptr) {
-		return;
-	}
+	if (target == nullptr) return;
 
 	m_MovementAI->SetHaltDistance(m_AttackRadius);
 
@@ -689,47 +686,37 @@ void BaseCombatAIComponent::OnAggro() {
 	FTExclusiveTargetPosX = target->GetPosition().x;
 	FTExclusiveCurrentPosY = m_MovementAI->GetParent()->GetPosition().y;	
 	FTExclusiveTargetPosZ = target->GetPosition().z;	
-	NiPoint3 FTExclusiveNoYPos = NiPoint3(FTExclusiveTargetPosX, FTExclusiveCurrentPosY, FTExclusiveTargetPosZ);
-	
 	FTExclusiveEnemyLOT = m_MovementAI->GetParent()->GetLOT();
 // obscure names to remember don't delete ^^
+
+	NiPoint3 FTExclusiveNoYPos = NiPoint3(FTExclusiveTargetPosX, FTExclusiveCurrentPosY, FTExclusiveTargetPosZ);
 
 	// If the player's position is within range, attack
 	if (Vector3::DistanceSquared(currentPos, targetPos) <= m_AttackRadius * m_AttackRadius) {
 		m_MovementAI->Stop();
-	} else if (Vector3::DistanceSquared(m_StartPosition, targetPos) > m_HardTetherRadius * m_HardTetherRadius) //Return to spawn if we're too far
-	{
+	// Return to spawn if we're too far
+	} else if (Vector3::DistanceSquared(m_StartPosition, targetPos) > m_HardTetherRadius * m_HardTetherRadius) {
 		m_MovementAI->SetMaxSpeed(m_PursuitSpeed);
-
 		m_MovementAI->SetDestination(m_StartPosition);
-	} else //Chase the player's new position
-	{
+	} else { //Chase the player's new position
 		if (IsMech() && Vector3::DistanceSquared(targetPos, currentPos) > m_AttackRadius * m_AttackRadius * 3 * 3) return;
 
 		m_MovementAI->SetMaxSpeed(m_PursuitSpeed);
-
 		m_MovementAI->SetDestination(targetPos);
 
-// 	Since firetemple rooms comprised of flat surfaces, lock Y axis movement instead of making a navmesh	
-//	Throw medium properties in here too :)
-		if (Game::zoneManager->GetZoneID().GetMapID() == 2100 || Game::zoneManager->GetZoneID().GetMapID() == 2101
-		|| Game::zoneManager->GetZoneID().GetMapID() == 1351 || Game::zoneManager->GetZoneID().GetMapID() == 1451) {				
-			m_MovementAI->SetDestination(targetPos);			
-			if (FTExclusiveEnemyLOT != 13999 && FTExclusiveEnemyLOT != 14000) {		
-				m_MovementAI->SetDestination(FTExclusiveNoYPos);							
-			} 
-			// Exclude for bone vultures since well... they fly!	^^^	
-			
-			
-			//	set fire temple enemy saved health
-			if (Game::zoneManager->GetZoneID().GetMapID() == 2100) {
-				auto* parentEntity = m_MovementAI->GetParent();
-				auto* parentDestroyable = parentEntity->GetComponent<DestroyableComponent>();	
-				
-				const auto savedHealth = parentEntity->GetVar<int>(u"CurrentHealth");
+		// Since firetemple rooms comprised of flat surfaces, lock Y axis movement instead of making a navmesh
+		if (Game::zoneManager->GetZoneID().GetMapID() == 2100 || Game::zoneManager->GetZoneID().GetMapID() == 2101) {
+			m_MovementAI->SetDestination(targetPos);
 
-				parentDestroyable->SetHealth(savedHealth);
-			}
+			// Exclude for bone vultures since well... they fly!
+			if (FTExclusiveEnemyLOT != 13999 && FTExclusiveEnemyLOT != 14000) m_MovementAI->SetDestination(FTExclusiveNoYPos);
+
+			//	set fire temple enemy saved health
+			auto* parentEntity = m_MovementAI->GetParent();
+			auto* parentDestroyable = parentEntity->GetComponent<DestroyableComponent>();			
+			const auto savedHealth = parentEntity->GetVar<int>(u"CurrentHealth");
+
+			parentDestroyable->SetHealth(savedHealth);
 		}
 
 //	End here  ^^
