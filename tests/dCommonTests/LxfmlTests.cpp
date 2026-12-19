@@ -248,6 +248,80 @@ TEST(LxfmlTests, SplitComplexGroupingFile) {
 	EXPECT_GT(groupCount, 1) << "Should contain multiple groups (all merged into one split)";
 }
 
+TEST(LxfmlTests, SplitSkipsEmptyGroup) {
+	// File has 3 groups, the last with partRefs="", and 2 ungrouped rigid systems
+	std::string data = ReadFile("empty_group.lxfml");
+	ASSERT_FALSE(data.empty()) << "Failed to read empty_group.lxfml from build directory";
+
+	auto results = Lxfml::Split(data);
+	ASSERT_EQ(results.size(), 3);
+
+	size_t totalBricks = 0;
+	for (const auto& res : results) {
+		tinyxml2::XMLDocument doc;
+		ASSERT_EQ(doc.Parse(res.lxfml.c_str()), tinyxml2::XML_SUCCESS);
+		auto* bricks = doc.FirstChildElement("LXFML")->FirstChildElement("Bricks");
+		ASSERT_NE(bricks, nullptr);
+
+		size_t brickCount = 0;
+		for (auto* brick = bricks->FirstChildElement("Brick"); brick; brick = brick->NextSiblingElement("Brick")) brickCount++;
+		EXPECT_GT(brickCount, 0) << "Split produced an empty model";
+		EXPECT_LE(res.center.y, Lxfml::MAX_VALID_Y);
+		totalBricks += brickCount;
+	}
+	EXPECT_EQ(totalBricks, 51);
+}
+
+TEST(LxfmlTests, SplitSkipsEmptyRigidSystem) {
+	// One valid rigid system, one referencing nonexistent bones, and one with no boneRefs
+	std::string data = ReadFile("empty_rigid_system.lxfml");
+	ASSERT_FALSE(data.empty()) << "Failed to read empty_rigid_system.lxfml from build directory";
+
+	auto results = Lxfml::Split(data);
+	ASSERT_EQ(results.size(), 1);
+	EXPECT_LE(results[0].center.y, Lxfml::MAX_VALID_Y);
+}
+
+// Creates a model with the given number of loose bricks, along with any rigid systems and groups
+static std::string MakeLxfml(const size_t numBricks, const std::string& rigidSystems = "", const std::string& groups = "", const std::string& extraPerBrick = "") {
+	std::string toReturn = "<LXFML><Bricks>";
+	for (size_t i = 0; i < numBricks; i++) {
+		const auto id = std::to_string(i);
+		toReturn += "<Brick refID=\"" + id + "\"><Part refID=\"" + id + "\"><Bone refID=\"" + id + "\" transformation=\"1,0,0,0,1,0,0,0,1,0,0,0\"/></Part>" + extraPerBrick + "</Brick>";
+	}
+	return toReturn + "</Bricks><RigidSystems>" + rigidSystems + "</RigidSystems><GroupSystems><GroupSystem>" + groups + "</GroupSystem></GroupSystems></LXFML>";
+}
+
+static std::string Repeat(const std::string& value, const size_t count) {
+	std::string toReturn;
+	for (size_t i = 0; i < count; i++) toReturn += value;
+	return toReturn;
+}
+
+TEST(LxfmlTests, SplitCapsModels) {
+	EXPECT_EQ(Lxfml::Split(MakeLxfml(Lxfml::MAX_SPLIT_MODELS)).size(), Lxfml::MAX_SPLIT_MODELS);
+	EXPECT_TRUE(Lxfml::Split(MakeLxfml(Lxfml::MAX_SPLIT_MODELS + 1)).empty());
+}
+
+TEST(LxfmlTests, SplitCapsGroups) {
+	const std::string group = "<Group partRefs=\"\"/>";
+	EXPECT_EQ(Lxfml::Split(MakeLxfml(1, "", Repeat(group, Lxfml::MAX_SPLIT_GROUPS))).size(), 1);
+	EXPECT_TRUE(Lxfml::Split(MakeLxfml(1, "", Repeat(group, Lxfml::MAX_SPLIT_GROUPS + 1))).empty());
+}
+
+TEST(LxfmlTests, SplitCapsRigidSystems) {
+	const std::string rigidSystem = "<RigidSystem/>";
+	EXPECT_EQ(Lxfml::Split(MakeLxfml(1, Repeat(rigidSystem, Lxfml::MAX_SPLIT_RIGID_SYSTEMS))).size(), 1);
+	EXPECT_TRUE(Lxfml::Split(MakeLxfml(1, Repeat(rigidSystem, Lxfml::MAX_SPLIT_RIGID_SYSTEMS + 1))).empty());
+}
+
+TEST(LxfmlTests, SplitCapsOutputSize) {
+	// Every rigid system gets its own copy of the one large brick
+	const auto data = MakeLxfml(1, Repeat("<RigidSystem><Rigid boneRefs=\"0\"/></RigidSystem>", 1'000), "", Repeat("<a/>", 25'000));
+	ASSERT_LT(data.size(), 200'000);
+	EXPECT_TRUE(Lxfml::Split(data).empty());
+}
+
 // Tests for invalid input handling - now working with the improved Split function
 
 TEST(LxfmlTests, InvalidLxfmlHandling) {

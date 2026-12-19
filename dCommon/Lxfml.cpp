@@ -70,7 +70,7 @@ Lxfml::Result Lxfml::NormalizePosition(const std::string_view data, const NiPoin
 	}
 
 	// These points are well out of bounds for an actual player
-	NiPoint3 lowest{ 10'000.0f, 10'000.0f, 10'000.0f };
+	NiPoint3 lowest{ 10'000.0f, INVALID_Y, 10'000.0f };
 	NiPoint3 highest{ -10'000.0f, -10'000.0f, -10'000.0f };
 
 	NiPoint3 delta = NiPoint3Constant::ZERO;
@@ -267,6 +267,8 @@ std::vector<Lxfml::Result> Lxfml::Split(const std::string_view data, const NiPoi
 		}
 	}
 
+	if (groupRoots.size() > MAX_SPLIT_GROUPS || rigidSystems.size() > MAX_SPLIT_RIGID_SYSTEMS) return results;
+
 	// Track used bricks and rigidsystems
 	std::unordered_set<std::string> usedBrickRefs;
 	std::unordered_set<tinyxml2::XMLElement*> usedRigidSystems;
@@ -323,6 +325,10 @@ std::vector<Lxfml::Result> Lxfml::Split(const std::string_view data, const NiPoi
 		auto normalized = NormalizePosition(xmlString, curPosition);
 		return normalized;
 	};
+
+	// The size is capped as well as the count because every rigid system that uses a brick gets its own copy of it
+	size_t outputSize = 0;
+	const auto isOverOutputCaps = [&]() { return results.size() >= MAX_SPLIT_MODELS || outputSize > MAX_SPLIT_OUTPUT_SIZE; };
 
 	// 1) Process groups (each top-level Group becomes one output; nested groups are included)
 	for (auto* groupRoot : groupRoots) {
@@ -460,11 +466,16 @@ std::vector<Lxfml::Result> Lxfml::Split(const std::string_view data, const NiPoi
 			// The file is likely malformed, so just skip further processing
 			return results;
 		}		
+		// Groups with no bricks (e.g. partRefs="") would produce an empty model
+		if (bricksIncluded.empty()) continue;
+
 		// include bricks from bricksIncluded into used set
 		for (const auto& b : bricksIncluded) usedBrickRefs.insert(b);
 
 		// make output doc and push result (include all merged groups' XML)
+		if (isOverOutputCaps()) return {};
 		auto normalized = makeOutput(bricksIncluded, rigidSystemsToInclude, groupsToInclude);
+		outputSize += normalized.lxfml.size();
 		results.push_back(normalized);
 	}
 
@@ -488,12 +499,17 @@ std::vector<Lxfml::Result> Lxfml::Split(const std::string_view data, const NiPoi
 				}
 			}
 		}
+		// Rigid systems whose boneRefs map to no bricks would produce an empty model
+		if (bricksIncluded.empty()) continue;
+
 		// mark used
 		for (const auto& b : bricksIncluded) usedBrickRefs.insert(b);
 		usedRigidSystems.insert(rs);
 
 		std::vector<tinyxml2::XMLElement*> rsVec{ rs };
+		if (isOverOutputCaps()) return {};
 		auto normalized = makeOutput(bricksIncluded, rsVec);
+		outputSize += normalized.lxfml.size();
 		results.push_back(normalized);
 	}
 
@@ -501,7 +517,9 @@ std::vector<Lxfml::Result> Lxfml::Split(const std::string_view data, const NiPoi
 	for (const auto& [bref, brickPtr] : brickByRef) {
 		if (usedBrickRefs.find(bref) != usedBrickRefs.end()) continue;
 		std::unordered_set<std::string> bricksIncluded{ bref };
+		if (isOverOutputCaps()) return {};
 		auto normalized = makeOutput(bricksIncluded, {});
+		outputSize += normalized.lxfml.size();
 		results.push_back(normalized);
 		usedBrickRefs.insert(bref);
 	}
